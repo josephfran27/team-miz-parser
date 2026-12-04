@@ -81,7 +81,7 @@ def indent_tokens(lexer):
     
     # Close the last statement if the file doesn't end in a newline
     if out and out[-1].type not in (NEWLINE, INDENT, DEDENT):
-        out.append(make_token(NEWLINE, '\\n', out[-1]))
+        out.append(make_token(NEWLINE, '\n', out[-1]))
 
     # Close any remaining open blocks
     while len(indent_stack) > 1:

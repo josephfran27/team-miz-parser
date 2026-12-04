@@ -6,15 +6,18 @@ program
     : (NEWLINE | line)* EOF
     ;
 
-// A plain statement, or an if block
+// A plain statement, or a compound (block) statement
 line
     : statement NEWLINE
-    | ifStatement
+    | compoundStatement
     ;
 
-// A basic assignment
+// Statements that fit on one line
 statement
     : ID assignmentOperator expression
+    | 'pass'
+    | 'break'
+    | 'continue'
     ;
 
 assignmentOperator
@@ -23,6 +26,13 @@ assignmentOperator
     | '-='
     | '*='
     | '/='
+    ;
+
+// Statements that own a block (these can be nested inside each other)
+compoundStatement
+    : ifStatement
+    | whileStatement
+    | forStatement
     ;
 
 // if, elif, and else statments
@@ -38,6 +48,16 @@ elseClause
     : 'else' ':' block
     ;
 
+// while loop, e.g.  while x > 0:
+whileStatement
+    : 'while' expression ':' block
+    ;
+
+// for loop, e.g.  for i in range(0, 5):   or   for x in my_list:
+forStatement
+    : 'for' ID 'in' expression ':' block
+    ;
+
 // An indented block, or a single statement on the same line block
 block
     : NEWLINE INDENT line+ DEDENT
@@ -46,7 +66,8 @@ block
 
 // Allowed values
 expression
-    : '-' expression
+    : ID '(' arguments? ')'
+    | '-' expression
     | expression ('*' | '/' | '%') expression
     | expression ('+' | '-') expression
     | expression comparisonOperator expression
@@ -59,6 +80,11 @@ expression
     | list
     | BOOLEAN
     | '(' expression ')'
+    ;
+
+// Arguments to a function call such as range(0, 5)
+arguments
+    : expression (',' expression)*
     ;
 
 comparisonOperator
@@ -89,10 +115,23 @@ NUMBER
     : [0-9]+ ('.' [0-9]+)?
     ;
 
+// Triple-quoted blocks ''' ... ''' or """ ... """ are treated as comments.
+// These must come before STRING; the lexer picks the longest match anyway.
+BLOCK_COMMENT
+    : ( '\'\'\'' .*? '\'\'\''
+      | '"""' .*? '"""'
+      ) -> skip
+    ;
+
 // Strings
 STRING
     : '"' (~["\r\n])* '"'
     | '\'' (~['\r\n])* '\''
+    ;
+
+// Single-line comments: everything from # to the end of the line
+LINE_COMMENT
+    : '#' ~[\r\n]* -> skip
     ;
 
 NEWLINE
